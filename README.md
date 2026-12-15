@@ -1,14 +1,21 @@
-# COCO-SM
+# EmbedEval Benchmark
 
-This repository contains the scripts and data for the evaluation of Vision-Language models' multilingual properties in 20 different languages.
+EmbedEval evaluates multilingual image and text retrieval on COCO-SM.
+The [COCO-SM dataset on Hugging Face](https://huggingface.co/datasets/ashvardanian/coco-sm) contains the original annotations and a Parquet version of each translation collection.
 
-COCO-SM (**COCO** **S**ynthetic **M**ultilingual Evaluation) includes translations of the COCO Karpathy test split into 20 languages using 3 different neural translation systems: [Google Translate](https://translate.google.com), [Microsoft Bing Translator](https://www.bing.com/translator) and [NLLB](https://ai.meta.com/research/no-language-left-behind/).
+## Dataset Setup
 
-## Data Description
+Run these commands from the repository root to download the original metadata for `eval.py` with the [Hugging Face CLI](https://huggingface.co/docs/huggingface_hub/guides/cli).
 
-The original data is the [COCO Karpathy test split](https://www.kaggle.com/datasets/shtvkumar/karpathy-splits). We excluded 7 samples from it because NLLB could not translate some of their captions. The full list of excluded files is in `meta/excluded.txt`
+```bash
+hf download ashvardanian/coco-sm --repo-type dataset --revision a2d2d5dffaf858e05de7f30e4859bef3934e9a18 --include 'meta/*' --local-dir "$HOME/Data/coco-sm"
+ln -s "$HOME/Data/coco-sm/meta" meta
+```
 
-We made three different versions of the translation:
+Download the [COCO 2014 validation images](https://cocodataset.org/#download) separately.
+The benchmark covers 4,993 images from the [Karpathy test split](https://www.kaggle.com/datasets/shtvkumar/karpathy-splits) with 24,975 English captions translated into 20 languages.
+The file `meta/excluded.txt` lists seven images omitted because some captions could not be translated.
+The three translation collections share the image and caption indices in `meta/id_mapping.json`.
 
 1. Google Translate – `meta/google.json`
 2. Microsoft Bing Translator – `meta/bing.json`
@@ -81,21 +88,7 @@ Both functions accept the following arguments: `model` – an instance of your m
 An example of [OpenCLIP](https://github.com/mlfoundations/open_clip) model file is also available in the `modules` directory.
 
 After the model file is ready, place it in the `modules` directory.
-Finally, evaluation can be run via:
-
-```bash
-cd coco-sm
-
-python eval.py \
-> --model_name {model file name without .py} \
-> --image_dir_path {path to the directory with COCO val images} \
-> --meta_files_paths {paths to meta files with translations, located in the meta directory} \
-> --batch_size {size of batch} \
-> --device {device id} \
-> --report_name {name of the file with the report, will be located in the reports directory}
-```
-
-For instance, for evaluating the UForm model on all translations execute this command:
+Run the following command to evaluate all three translation collections with the validation images in `val2014/`.
 
 ```bash
 python3 eval.py --model_name 'uform' --image_dir_path 'val2014' --meta_files_paths 'meta/google.json' 'meta/bing.json' 'meta/nllb.json' --batch_size 512 --device 'cuda:0' --report_name 'uform-multilingual-v2'
